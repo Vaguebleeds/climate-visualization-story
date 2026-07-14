@@ -1,0 +1,450 @@
+"""
+Create a PowerPoint presentation for the Climate Change Data Visualization Storytelling task.
+CodeMore Data Science Internship - Week 3, Task 4
+"""
+
+from pptx import Presentation
+from pptx.util import Inches, Pt, Emu
+from pptx.dml.color import RGBColor
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.enum.shapes import MSO_SHAPE
+import os
+
+VIZ_DIR = os.path.join(os.path.dirname(__file__), 'visualizations')
+
+prs = Presentation()
+prs.slide_width = Inches(13.333)
+prs.slide_height = Inches(7.5)
+
+# Color constants
+BG_DARK = RGBColor(0x0D, 0x1B, 0x2A)
+BG_LIGHT = RGBColor(0x1B, 0x28, 0x38)
+TEXT_WHITE = RGBColor(0xE0, 0xE1, 0xDD)
+TEXT_MUTED = RGBColor(0x77, 0x8D, 0xA9)
+ACCENT_RED = RGBColor(0xE6, 0x39, 0x46)
+ACCENT_ORANGE = RGBColor(0xF4, 0xA2, 0x61)
+ACCENT_YELLOW = RGBColor(0xE9, 0xC4, 0x6A)
+ACCENT_GREEN = RGBColor(0x2A, 0x9D, 0x8F)
+ACCENT_BLUE = RGBColor(0x45, 0x7B, 0x9D)
+ACCENT_CYAN = RGBColor(0x00, 0xB4, 0xD8)
+
+
+def add_bg(slide, color=BG_DARK):
+    """Add a solid background to a slide."""
+    bg = slide.background
+    fill = bg.fill
+    fill.solid()
+    fill.fore_color.rgb = color
+
+
+def add_text_box(slide, left, top, width, height, text, font_size=18, bold=False, 
+                 color=TEXT_WHITE, alignment=PP_ALIGN.LEFT, font_name='Calibri'):
+    """Add a text box to a slide."""
+    txBox = slide.shapes.add_textbox(left, top, width, height)
+    tf = txBox.text_frame
+    tf.word_wrap = True
+    p = tf.paragraphs[0]
+    p.text = text
+    p.font.size = Pt(font_size)
+    p.font.bold = bold
+    p.font.color.rgb = color
+    p.font.name = font_name
+    p.alignment = alignment
+    return txBox
+
+
+def add_shape_bg(slide, left, top, width, height, color=BG_LIGHT, alpha=None):
+    """Add a rounded rectangle background shape."""
+    shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, left, top, width, height)
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = color
+    shape.line.fill.background()
+    return shape
+
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 1: Title Slide
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])  # Blank layout
+add_bg(slide)
+
+# Decorative bar
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_RED)
+
+# Title
+add_text_box(slide, Inches(1), Inches(1.5), Inches(11), Inches(1.5),
+             "Climate Change", font_size=52, bold=True, color=TEXT_WHITE)
+add_text_box(slide, Inches(1), Inches(2.8), Inches(11), Inches(1),
+             "A Data Visualization Story", font_size=36, bold=False, color=ACCENT_CYAN)
+
+# Subtitle line
+add_shape_bg(slide, Inches(1), Inches(4.0), Inches(4), Inches(0.04), ACCENT_ORANGE)
+
+add_text_box(slide, Inches(1), Inches(4.3), Inches(11), Inches(0.5),
+             "From rising temperatures to melting ice — what the data tells us about our warming planet",
+             font_size=16, color=TEXT_MUTED)
+
+# Footer info
+add_text_box(slide, Inches(1), Inches(5.8), Inches(5), Inches(0.4),
+             "CodeMore Data Science Internship  |  Week 3 — Task 4", font_size=12, color=TEXT_MUTED)
+add_text_box(slide, Inches(1), Inches(6.2), Inches(5), Inches(0.4),
+             "Tools: Python, Matplotlib, Seaborn", font_size=12, color=TEXT_MUTED)
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 2: Introduction / Story Arc
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_CYAN)
+
+add_text_box(slide, Inches(0.8), Inches(0.4), Inches(11), Inches(0.8),
+             "The Story We'll Tell", font_size=36, bold=True, color=TEXT_WHITE)
+
+add_shape_bg(slide, Inches(0.8), Inches(1.3), Inches(11), Inches(0.03), ACCENT_CYAN)
+
+# Story chapters
+chapters = [
+    ("1", "🌡", "The World is Getting Hotter", "Global temperature anomalies from 1880 to 2024", ACCENT_RED),
+    ("2", "💨", "Who's Emitting?", "CO₂ emissions by region — the shifting landscape", ACCENT_ORANGE),
+    ("3", "🔗", "The Cause and Effect", "CO₂ concentration vs. temperature rise", ACCENT_YELLOW),
+    ("4", "🌊", "The Rising Tide", "Sea level rise and future projections", ACCENT_CYAN),
+    ("5", "🧊", "The Melting North", "Arctic sea ice decline", ACCENT_BLUE),
+    ("6", "⚡", "Nature Strikes Back", "Rising extreme weather events", ACCENT_YELLOW),
+]
+
+y = 1.8
+for num, emoji, title, desc, color in chapters:
+    add_shape_bg(slide, Inches(0.8), Inches(y), Inches(11), Inches(0.7), BG_LIGHT)
+    # Chapter number
+    add_text_box(slide, Inches(1.0), Inches(y + 0.1), Inches(0.5), Inches(0.5),
+                 f"{emoji} {num}", font_size=16, bold=True, color=color)
+    # Title
+    add_text_box(slide, Inches(2.0), Inches(y + 0.05), Inches(4), Inches(0.5),
+                 title, font_size=18, bold=True, color=TEXT_WHITE)
+    # Description
+    add_text_box(slide, Inches(6.5), Inches(y + 0.1), Inches(5), Inches(0.5),
+                 desc, font_size=14, color=TEXT_MUTED)
+    y += 0.85
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 3: Temperature Anomalies
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_RED)
+
+add_text_box(slide, Inches(0.8), Inches(0.3), Inches(11), Inches(0.8),
+             "1  The World is Getting Hotter", font_size=30, bold=True, color=ACCENT_RED)
+
+# Chart image
+slide.shapes.add_picture(os.path.join(VIZ_DIR, '01_temperature_anomalies.png'),
+                         Inches(0.5), Inches(1.3), Inches(8.5), Inches(5.5))
+
+# Key insights box
+add_shape_bg(slide, Inches(9.3), Inches(1.3), Inches(3.7), Inches(5.5), BG_LIGHT)
+add_text_box(slide, Inches(9.5), Inches(1.5), Inches(3.3), Inches(0.5),
+             "Key Insights", font_size=20, bold=True, color=ACCENT_RED)
+
+insights = [
+    "• Global temperature has risen over 1.2°C since pre-industrial times",
+    "• The 10 warmest years on record have all occurred since 2010",
+    "• We are approaching the Paris Agreement limit of +1.5°C",
+    "• Blue bars (below average) were common before 1980; red bars now dominate",
+    "• The rate of warming is accelerating — not linear",
+]
+y = 2.2
+for insight in insights:
+    add_text_box(slide, Inches(9.5), Inches(y), Inches(3.3), Inches(0.8),
+                 insight, font_size=11, color=TEXT_WHITE)
+    y += 0.85
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 4: CO2 Emissions by Region
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_ORANGE)
+
+add_text_box(slide, Inches(0.8), Inches(0.3), Inches(11), Inches(0.8),
+             "2  Who's Emitting? The Shifting Landscape", font_size=30, bold=True, color=ACCENT_ORANGE)
+
+slide.shapes.add_picture(os.path.join(VIZ_DIR, '02_co2_emissions_region.png'),
+                         Inches(0.5), Inches(1.3), Inches(8.5), Inches(5.5))
+
+add_shape_bg(slide, Inches(9.3), Inches(1.3), Inches(3.7), Inches(5.5), BG_LIGHT)
+add_text_box(slide, Inches(9.5), Inches(1.5), Inches(3.3), Inches(0.5),
+             "Key Insights", font_size=20, bold=True, color=ACCENT_ORANGE)
+
+insights = [
+    "• Asia's emissions have surged dramatically since 2000, driven by China and India",
+    "• North America's emissions have plateaued and slightly declined",
+    "• Europe has reduced emissions since 1990 through green policies",
+    "• Africa and South America's emissions remain relatively small",
+    "• Global total emissions continue to rise despite regional reductions",
+]
+y = 2.2
+for insight in insights:
+    add_text_box(slide, Inches(9.5), Inches(y), Inches(3.3), Inches(0.8),
+                 insight, font_size=11, color=TEXT_WHITE)
+    y += 0.85
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 5: CO2 vs Temperature
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_YELLOW)
+
+add_text_box(slide, Inches(0.8), Inches(0.3), Inches(11), Inches(0.8),
+             "3  The Cause and Effect", font_size=30, bold=True, color=ACCENT_YELLOW)
+
+slide.shapes.add_picture(os.path.join(VIZ_DIR, '03_co2_vs_temperature.png'),
+                         Inches(0.5), Inches(1.3), Inches(8.5), Inches(5.5))
+
+add_shape_bg(slide, Inches(9.3), Inches(1.3), Inches(3.7), Inches(5.5), BG_LIGHT)
+add_text_box(slide, Inches(9.5), Inches(1.5), Inches(3.3), Inches(0.5),
+             "Key Insights", font_size=20, bold=True, color=ACCENT_YELLOW)
+
+insights = [
+    "• CO₂ and temperature show a remarkably strong correlation",
+    "• CO₂ levels have risen from ~316 ppm to over 420 ppm since 1960",
+    "• Each milestone summit (Rio, Paris) has failed to reverse the trend",
+    "• The Keeling Curve shows an unbroken rise since measurements began",
+    "• This dual-axis chart powerfully illustrates cause and effect",
+]
+y = 2.2
+for insight in insights:
+    add_text_box(slide, Inches(9.5), Inches(y), Inches(3.3), Inches(0.8),
+                 insight, font_size=11, color=TEXT_WHITE)
+    y += 0.85
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 6: Sea Level Rise
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_CYAN)
+
+add_text_box(slide, Inches(0.8), Inches(0.3), Inches(11), Inches(0.8),
+             "4  The Rising Tide", font_size=30, bold=True, color=ACCENT_CYAN)
+
+slide.shapes.add_picture(os.path.join(VIZ_DIR, '04_sea_level_rise.png'),
+                         Inches(0.5), Inches(1.3), Inches(8.5), Inches(5.5))
+
+add_shape_bg(slide, Inches(9.3), Inches(1.3), Inches(3.7), Inches(5.5), BG_LIGHT)
+add_text_box(slide, Inches(9.5), Inches(1.5), Inches(3.3), Inches(0.5),
+             "Key Insights", font_size=20, bold=True, color=ACCENT_CYAN)
+
+insights = [
+    "• Sea level has risen over 100 mm since satellite measurements began in 1993",
+    "• The rate of rise is accelerating — now over 3 mm/year",
+    "• Projections suggest 200-300 mm additional rise by 2050",
+    "• Even small rises threaten coastal communities worldwide",
+    "• Thermal expansion of ocean water and melting ice are the main drivers",
+]
+y = 2.2
+for insight in insights:
+    add_text_box(slide, Inches(9.5), Inches(y), Inches(3.3), Inches(0.8),
+                 insight, font_size=11, color=TEXT_WHITE)
+    y += 0.85
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 7: Arctic Sea Ice
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_BLUE)
+
+add_text_box(slide, Inches(0.8), Inches(0.3), Inches(11), Inches(0.8),
+             "5  The Melting North", font_size=30, bold=True, color=ACCENT_BLUE)
+
+slide.shapes.add_picture(os.path.join(VIZ_DIR, '05_arctic_sea_ice.png'),
+                         Inches(0.5), Inches(1.3), Inches(8.5), Inches(5.5))
+
+add_shape_bg(slide, Inches(9.3), Inches(1.3), Inches(3.7), Inches(5.5), BG_LIGHT)
+add_text_box(slide, Inches(9.5), Inches(1.5), Inches(3.3), Inches(0.5),
+             "Key Insights", font_size=20, bold=True, color=ACCENT_BLUE)
+
+insights = [
+    "• September minimum ice extent has declined ~13% per decade",
+    "• Both March maximum and September minimum show clear downward trends",
+    "• The Arctic could see ice-free summers within decades",
+    "• Less ice = less reflected sunlight = more warming (feedback loop)",
+    "• Polar ecosystems and indigenous communities face existential threats",
+]
+y = 2.2
+for insight in insights:
+    add_text_box(slide, Inches(9.5), Inches(y), Inches(3.3), Inches(0.8),
+                 insight, font_size=11, color=TEXT_WHITE)
+    y += 0.85
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 8: Extreme Weather
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_YELLOW)
+
+add_text_box(slide, Inches(0.8), Inches(0.3), Inches(11), Inches(0.8),
+             "6  Nature Strikes Back", font_size=30, bold=True, color=ACCENT_YELLOW)
+
+slide.shapes.add_picture(os.path.join(VIZ_DIR, '06_extreme_weather.png'),
+                         Inches(0.5), Inches(1.3), Inches(8.5), Inches(5.5))
+
+add_shape_bg(slide, Inches(9.3), Inches(1.3), Inches(3.7), Inches(5.5), BG_LIGHT)
+add_text_box(slide, Inches(9.5), Inches(1.5), Inches(3.3), Inches(0.5),
+             "Key Insights", font_size=20, bold=True, color=ACCENT_YELLOW)
+
+insights = [
+    "• Floods and heatwaves have shown the steepest increase",
+    "• Wildfire events have tripled since the 1980s",
+    "• The total number of extreme events has grown 3× in 40 years",
+    "• Climate change increases both frequency and intensity of events",
+    "• Economic losses from extreme weather exceed $100B annually",
+]
+y = 2.2
+for insight in insights:
+    add_text_box(slide, Inches(9.5), Inches(y), Inches(3.3), Inches(0.8),
+                 insight, font_size=11, color=TEXT_WHITE)
+    y += 0.85
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 9: Dashboard Summary
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_GREEN)
+
+add_text_box(slide, Inches(0.8), Inches(0.2), Inches(11), Inches(0.6),
+             "The Climate Crisis at a Glance", font_size=30, bold=True, color=ACCENT_GREEN)
+
+slide.shapes.add_picture(os.path.join(VIZ_DIR, '07_climate_dashboard.png'),
+                         Inches(0.3), Inches(0.9), Inches(12.7), Inches(6.3))
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 10: Conclusion & Call to Action
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_RED)
+
+add_text_box(slide, Inches(1), Inches(0.5), Inches(11), Inches(1),
+             "Conclusion & The Path Forward", font_size=36, bold=True, color=TEXT_WHITE)
+
+add_shape_bg(slide, Inches(1), Inches(1.5), Inches(11), Inches(0.03), ACCENT_RED)
+
+# Key takeaways
+add_text_box(slide, Inches(1), Inches(1.8), Inches(5.5), Inches(0.5),
+             "What the Data Tells Us", font_size=22, bold=True, color=ACCENT_RED)
+
+takeaways = [
+    "Every major climate indicator is moving in the wrong direction",
+    "The rate of change is accelerating — not stabilizing",
+    "CO₂ emissions remain the primary driver of warming",
+    "The consequences (sea level rise, ice loss, extreme weather) are already visible",
+    "The +1.5°C Paris target is rapidly slipping out of reach",
+]
+y = 2.5
+for t in takeaways:
+    add_text_box(slide, Inches(1.2), Inches(y), Inches(5.3), Inches(0.5),
+                 f"▸  {t}", font_size=13, color=TEXT_WHITE)
+    y += 0.6
+
+# Call to action
+add_text_box(slide, Inches(7), Inches(1.8), Inches(5.5), Inches(0.5),
+             "What Can We Do?", font_size=22, bold=True, color=ACCENT_GREEN)
+
+actions = [
+    "Transition to renewable energy sources",
+    "Reduce personal carbon footprints",
+    "Support evidence-based climate policy",
+    "Invest in adaptation and resilience",
+    "Use data and visualization to raise awareness",
+]
+y = 2.5
+for a in actions:
+    add_text_box(slide, Inches(7.2), Inches(y), Inches(5.3), Inches(0.5),
+                 f"▸  {a}", font_size=13, color=TEXT_WHITE)
+    y += 0.6
+
+# Quote
+add_shape_bg(slide, Inches(1), Inches(5.8), Inches(11.3), Inches(1.2), BG_LIGHT)
+add_text_box(slide, Inches(1.5), Inches(5.9), Inches(10.3), Inches(1),
+             '"The climate crisis is not a future problem. It is a present reality — and the data leaves no room for doubt."',
+             font_size=16, bold=False, color=ACCENT_CYAN, alignment=PP_ALIGN.CENTER)
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 11: Methodology & Data Sources
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), TEXT_MUTED)
+
+add_text_box(slide, Inches(0.8), Inches(0.5), Inches(11), Inches(0.8),
+             "Methodology & Data Sources", font_size=30, bold=True, color=TEXT_WHITE)
+
+add_shape_bg(slide, Inches(0.8), Inches(1.3), Inches(5.5), Inches(5.2), BG_LIGHT)
+add_text_box(slide, Inches(1), Inches(1.5), Inches(5.1), Inches(0.5),
+             "Tools & Libraries", font_size=18, bold=True, color=ACCENT_CYAN)
+tools_text = (
+    "• Python 3.x — Core programming language\n"
+    "• Matplotlib — Primary visualization library\n"
+    "• Seaborn — Statistical data visualization\n"
+    "• Pandas & NumPy — Data manipulation\n"
+    "• python-pptx — Presentation generation\n\n"
+    "Visualization Techniques Used:\n"
+    "• Color-coded bar charts (temperature anomalies)\n"
+    "• Stacked area charts (regional emissions)\n"
+    "• Dual-axis line charts (CO₂ vs. temperature)\n"
+    "• Trend lines and projections (sea level)\n"
+    "• Grouped bar charts (extreme events)\n"
+    "• Dashboard composition (summary view)"
+)
+add_text_box(slide, Inches(1), Inches(2.2), Inches(5.1), Inches(4),
+             tools_text, font_size=12, color=TEXT_WHITE)
+
+add_shape_bg(slide, Inches(7), Inches(1.3), Inches(5.5), Inches(5.2), BG_LIGHT)
+add_text_box(slide, Inches(7.2), Inches(1.5), Inches(5.1), Inches(0.5),
+             "Data Sources", font_size=18, bold=True, color=ACCENT_ORANGE)
+sources_text = (
+    "• NASA GISS — Global temperature anomalies\n"
+    "• Global Carbon Project — Regional CO₂ emissions\n"
+    "• NOAA — Sea level rise measurements\n"
+    "• NSIDC — Arctic sea ice extent\n"
+    "• EM-DAT / Munich Re — Extreme weather events\n"
+    "• Mauna Loa Observatory — CO₂ concentration\n\n"
+    "Note: The datasets used in this project are\n"
+    "modeled after publicly available data trends\n"
+    "to represent realistic climate patterns.\n\n"
+    "Data covers periods from 1880 to 2024,\n"
+    "with projections extending to 2050 for\n"
+    "sea level rise analysis."
+)
+add_text_box(slide, Inches(7.2), Inches(2.2), Inches(5.1), Inches(4),
+             sources_text, font_size=12, color=TEXT_WHITE)
+
+# ══════════════════════════════════════════════════════════════
+# SLIDE 12: Thank You
+# ══════════════════════════════════════════════════════════════
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_shape_bg(slide, Inches(0), Inches(0), Inches(0.15), Inches(7.5), ACCENT_GREEN)
+
+add_text_box(slide, Inches(1), Inches(2), Inches(11), Inches(1.5),
+             "Thank You", font_size=52, bold=True, color=TEXT_WHITE, alignment=PP_ALIGN.CENTER)
+
+add_shape_bg(slide, Inches(5), Inches(3.5), Inches(3.3), Inches(0.04), ACCENT_GREEN)
+
+add_text_box(slide, Inches(2), Inches(4), Inches(9), Inches(0.6),
+             "Data Visualization and Storytelling  |  CodeMore Data Science Internship",
+             font_size=16, color=TEXT_MUTED, alignment=PP_ALIGN.CENTER)
+
+add_text_box(slide, Inches(2), Inches(4.8), Inches(9), Inches(0.6),
+             "Week 3 — Task 4",
+             font_size=14, color=TEXT_MUTED, alignment=PP_ALIGN.CENTER)
+
+# Save
+output_path = os.path.join(os.path.dirname(__file__), 'Climate_Change_Visualization_Story.pptx')
+prs.save(output_path)
+print(f"✅ Presentation saved: {output_path}")
+print(f"   Total slides: {len(prs.slides)}")

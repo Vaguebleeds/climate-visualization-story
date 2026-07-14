@@ -1,0 +1,544 @@
+"""
+Climate Change: Data Visualization and Storytelling
+====================================================
+A comprehensive data story using Matplotlib and Seaborn
+examining global climate change trends.
+
+Author: Data Science Intern
+Task: Week 3 - Task 4 (CodeMore)
+"""
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib.gridspec as gridspec
+from matplotlib.patches import FancyBboxPatch
+import seaborn as sns
+import os
+import warnings
+warnings.filterwarnings('ignore')
+
+# ── Configuration ─────────────────────────────────────────────
+DATA_DIR = os.path.join(os.path.dirname(__file__), 'data')
+VIZ_DIR = os.path.join(os.path.dirname(__file__), 'visualizations')
+os.makedirs(VIZ_DIR, exist_ok=True)
+
+# Color palette
+COLORS = {
+    'bg': '#0D1B2A',
+    'bg_light': '#1B2838',
+    'text': '#E0E1DD',
+    'text_muted': '#778DA9',
+    'accent_red': '#E63946',
+    'accent_orange': '#F4A261',
+    'accent_yellow': '#E9C46A',
+    'accent_green': '#2A9D8F',
+    'accent_blue': '#457B9D',
+    'accent_cyan': '#00B4D8',
+    'region_asia': '#E63946',
+    'region_na': '#457B9D',
+    'region_eu': '#2A9D8F',
+    'region_africa': '#F4A261',
+    'region_sa': '#E9C46A',
+    'region_oceania': '#9B5DE5',
+}
+
+REGION_COLORS = {
+    'Asia': COLORS['region_asia'],
+    'North America': COLORS['region_na'],
+    'Europe': COLORS['region_eu'],
+    'Africa': COLORS['region_africa'],
+    'South America': COLORS['region_sa'],
+    'Oceania': COLORS['region_oceania'],
+}
+
+# Global style
+plt.rcParams.update({
+    'figure.facecolor': COLORS['bg'],
+    'axes.facecolor': COLORS['bg_light'],
+    'axes.edgecolor': COLORS['text_muted'],
+    'axes.labelcolor': COLORS['text'],
+    'text.color': COLORS['text'],
+    'xtick.color': COLORS['text_muted'],
+    'ytick.color': COLORS['text_muted'],
+    'grid.color': '#2A3A4A',
+    'grid.alpha': 0.5,
+    'font.family': 'sans-serif',
+    'font.size': 11,
+})
+
+# ── Load Data ─────────────────────────────────────────────────
+temp_df = pd.read_csv(os.path.join(DATA_DIR, 'global_temperature_anomalies.csv'))
+co2_df = pd.read_csv(os.path.join(DATA_DIR, 'co2_emissions_by_region.csv'))
+sea_df = pd.read_csv(os.path.join(DATA_DIR, 'sea_level_rise.csv'))
+ice_df = pd.read_csv(os.path.join(DATA_DIR, 'arctic_sea_ice.csv'))
+extreme_df = pd.read_csv(os.path.join(DATA_DIR, 'extreme_weather_events.csv'))
+co2_ppm_df = pd.read_csv(os.path.join(DATA_DIR, 'co2_concentration.csv'))
+
+print("📊 Creating visualizations...\n")
+
+# ══════════════════════════════════════════════════════════════
+# VISUALIZATION 1: Global Temperature Anomalies Over Time
+# Story: "The World is Getting Hotter"
+# ══════════════════════════════════════════════════════════════
+print("  1/7 Global Temperature Anomalies...")
+
+fig, ax = plt.subplots(figsize=(14, 7))
+
+# Color bars by value (blue for negative, red for positive)
+colors = ['#457B9D' if v < 0 else '#E63946' for v in temp_df['Temperature_Anomaly_C']]
+# Vary alpha based on magnitude
+alphas = np.abs(temp_df['Temperature_Anomaly_C'].values)
+alphas = 0.4 + 0.6 * (alphas - alphas.min()) / (alphas.max() - alphas.min())
+
+for i, (year, anomaly) in enumerate(zip(temp_df['Year'], temp_df['Temperature_Anomaly_C'])):
+    ax.bar(year, anomaly, color=colors[i], alpha=alphas[i], width=0.8, edgecolor='none')
+
+# Add trend line
+z = np.polyfit(temp_df['Year'], temp_df['Temperature_Anomaly_C'], 3)
+p = np.poly1d(z)
+x_smooth = np.linspace(temp_df['Year'].min(), temp_df['Year'].max(), 300)
+ax.plot(x_smooth, p(x_smooth), color=COLORS['accent_yellow'], linewidth=2.5, linestyle='--', alpha=0.9, label='Trend Line')
+
+# Add reference lines
+ax.axhline(y=0, color=COLORS['text_muted'], linewidth=0.8, linestyle='-', alpha=0.5)
+ax.axhline(y=1.5, color=COLORS['accent_orange'], linewidth=1.2, linestyle=':', alpha=0.7)
+ax.text(1885, 1.6, 'Paris Agreement Limit (+1.5°C)', color=COLORS['accent_orange'], fontsize=9, alpha=0.9)
+
+# Annotations
+ax.annotate('2023: Hottest year\non record',
+            xy=(2023, temp_df[temp_df['Year']==2023]['Temperature_Anomaly_C'].values[0]),
+            xytext=(1990, 1.7), fontsize=10, color=COLORS['accent_red'],
+            fontweight='bold',
+            arrowprops=dict(arrowstyle='->', color=COLORS['accent_red'], lw=1.5))
+
+ax.set_title('The World is Getting Hotter\nGlobal Temperature Anomalies (1880–2024)', 
+             fontsize=18, fontweight='bold', pad=20, color=COLORS['text'])
+ax.set_xlabel('Year', fontsize=13, labelpad=10)
+ax.set_ylabel('Temperature Anomaly (°C vs. 1951–1980 baseline)', fontsize=12, labelpad=10)
+ax.legend(loc='upper left', framealpha=0.3, fontsize=10)
+ax.grid(axis='y', alpha=0.3)
+ax.set_xlim(1878, 2026)
+sns.despine(left=True, bottom=True)
+
+plt.tight_layout()
+fig.savefig(os.path.join(VIZ_DIR, '01_temperature_anomalies.png'), dpi=150, bbox_inches='tight',
+            facecolor=fig.get_facecolor())
+plt.close()
+
+# ══════════════════════════════════════════════════════════════
+# VISUALIZATION 2: CO2 Emissions by Region - Stacked Area
+# Story: "Who's Emitting? The Shifting Landscape"
+# ══════════════════════════════════════════════════════════════
+print("  2/7 CO2 Emissions by Region...")
+
+fig, ax = plt.subplots(figsize=(14, 7))
+
+regions = ['Asia', 'North America', 'Europe', 'Africa', 'South America', 'Oceania']
+colors_list = [REGION_COLORS[r] for r in regions]
+
+ax.stackplot(co2_df['Year'], 
+             [co2_df[r] for r in regions],
+             labels=regions, colors=colors_list, alpha=0.85)
+
+# Add total emissions line
+total = co2_df[regions].sum(axis=1)
+ax.plot(co2_df['Year'], total, color='white', linewidth=2, linestyle='--', alpha=0.7, label='Total Emissions')
+
+# Annotations
+ax.annotate('China & India\ndrive Asia surge',
+            xy=(2018, co2_df[co2_df['Year']==2018]['Asia'].values[0] + 5),
+            xytext=(2000, 25), fontsize=10, color=COLORS['region_asia'],
+            fontweight='bold',
+            arrowprops=dict(arrowstyle='->', color=COLORS['region_asia'], lw=1.5))
+
+ax.annotate('Europe declines\nafter 1990',
+            xy=(2015, 12), xytext=(2005, 20), fontsize=10, color=COLORS['region_eu'],
+            arrowprops=dict(arrowstyle='->', color=COLORS['region_eu'], lw=1.5))
+
+ax.set_title("Who's Emitting? The Shifting Landscape\nCO₂ Emissions by Region (1960–2024)", 
+             fontsize=18, fontweight='bold', pad=20, color=COLORS['text'])
+ax.set_xlabel('Year', fontsize=13, labelpad=10)
+ax.set_ylabel('CO₂ Emissions (Billion Metric Tons)', fontsize=12, labelpad=10)
+ax.legend(loc='upper left', framealpha=0.3, fontsize=10, ncol=2)
+ax.grid(axis='y', alpha=0.3)
+sns.despine(left=True, bottom=True)
+
+plt.tight_layout()
+fig.savefig(os.path.join(VIZ_DIR, '02_co2_emissions_region.png'), dpi=150, bbox_inches='tight',
+            facecolor=fig.get_facecolor())
+plt.close()
+
+# ══════════════════════════════════════════════════════════════
+# VISUALIZATION 3: CO2 Concentration & Temperature Dual Axis
+# Story: "The Cause and Effect"
+# ══════════════════════════════════════════════════════════════
+print("  3/7 CO2 Concentration vs Temperature...")
+
+# Merge overlapping years
+merged = pd.merge(
+    co2_ppm_df, 
+    temp_df[temp_df['Year'] >= 1960], 
+    on='Year'
+)
+
+fig, ax1 = plt.subplots(figsize=(14, 7))
+
+# CO2 concentration
+ax1.fill_between(merged['Year'], merged['CO2_ppm'], 315, 
+                 color=COLORS['accent_orange'], alpha=0.3)
+line1 = ax1.plot(merged['Year'], merged['CO2_ppm'], 
+                 color=COLORS['accent_orange'], linewidth=2.5, label='CO₂ Concentration (ppm)')
+
+ax1.set_xlabel('Year', fontsize=13, labelpad=10)
+ax1.set_ylabel('CO₂ Concentration (ppm)', fontsize=12, color=COLORS['accent_orange'], labelpad=10)
+ax1.tick_params(axis='y', labelcolor=COLORS['accent_orange'])
+
+# Temperature on second axis
+ax2 = ax1.twinx()
+line2 = ax2.plot(merged['Year'], merged['Temperature_Anomaly_C'], 
+                 color=COLORS['accent_red'], linewidth=2.5, label='Temperature Anomaly (°C)')
+ax2.set_ylabel('Temperature Anomaly (°C)', fontsize=12, color=COLORS['accent_red'], labelpad=10)
+ax2.tick_params(axis='y', labelcolor=COLORS['accent_red'])
+
+# Combined legend
+lines = line1 + line2
+labels = [l.get_label() for l in lines]
+ax1.legend(lines, labels, loc='upper left', framealpha=0.3, fontsize=11)
+
+# Key milestone markers
+for year, event in [(1960, 'Keeling Curve\nbegins'), (1992, 'Rio Earth\nSummit'), 
+                     (2015, 'Paris\nAgreement'), (2024, '422+ ppm')]:
+    if year in merged['Year'].values:
+        co2_val = merged[merged['Year']==year]['CO2_ppm'].values[0]
+        ax1.annotate(event, xy=(year, co2_val), xytext=(year-8, co2_val+15),
+                     fontsize=8, color=COLORS['text'], fontweight='bold',
+                     arrowprops=dict(arrowstyle='->', color=COLORS['accent_cyan'], lw=1),
+                     bbox=dict(boxstyle='round,pad=0.3', facecolor=COLORS['bg_light'], 
+                              edgecolor=COLORS['accent_cyan'], alpha=0.8))
+
+ax1.set_title('The Cause and Effect\nCO₂ Concentration vs. Global Temperature (1960–2024)', 
+              fontsize=18, fontweight='bold', pad=20, color=COLORS['text'])
+ax1.grid(alpha=0.2)
+sns.despine(left=True, bottom=True, right=True)
+
+plt.tight_layout()
+fig.savefig(os.path.join(VIZ_DIR, '03_co2_vs_temperature.png'), dpi=150, bbox_inches='tight',
+            facecolor=fig.get_facecolor())
+plt.close()
+
+# ══════════════════════════════════════════════════════════════
+# VISUALIZATION 4: Sea Level Rise
+# Story: "The Rising Tide"
+# ══════════════════════════════════════════════════════════════
+print("  4/7 Sea Level Rise...")
+
+fig, ax = plt.subplots(figsize=(14, 7))
+
+# Main line with gradient fill
+ax.plot(sea_df['Year'], sea_df['Sea_Level_Change_mm'], 
+        color=COLORS['accent_cyan'], linewidth=2.5, zorder=3)
+ax.fill_between(sea_df['Year'], sea_df['Sea_Level_Change_mm'], 0,
+                color=COLORS['accent_cyan'], alpha=0.2)
+
+# Add linear trend
+z = np.polyfit(sea_df['Year'], sea_df['Sea_Level_Change_mm'], 1)
+trend = np.poly1d(z)
+ax.plot(sea_df['Year'], trend(sea_df['Year']), 
+        color=COLORS['accent_yellow'], linewidth=1.5, linestyle='--', alpha=0.8,
+        label=f'Linear Trend ({z[0]:.1f} mm/yr)')
+
+# Project future
+future_years = np.arange(2025, 2051)
+future_sea = trend(future_years)
+ax.plot(future_years, future_sea, color=COLORS['accent_red'], linewidth=2, 
+        linestyle=':', alpha=0.7, label='Projected (linear)')
+ax.fill_between(future_years, future_sea * 0.8, future_sea * 1.2,
+                color=COLORS['accent_red'], alpha=0.1, label='Projection range')
+
+# Add context annotations
+ax.axvline(x=2024, color=COLORS['text_muted'], linewidth=0.8, linestyle='--', alpha=0.5)
+ax.text(2025, sea_df['Sea_Level_Change_mm'].max() * 0.3, '← Observed    Projected →', 
+        fontsize=10, color=COLORS['text_muted'], ha='left')
+
+# Key thresholds
+for mm, label in [(100, '10 cm rise'), (200, '20 cm rise')]:
+    if mm <= sea_df['Sea_Level_Change_mm'].max() * 1.4:
+        ax.axhline(y=mm, color=COLORS['accent_orange'], linewidth=0.8, linestyle=':', alpha=0.5)
+        ax.text(1993, mm + 5, label, fontsize=8, color=COLORS['accent_orange'], alpha=0.8)
+
+ax.set_title('The Rising Tide\nGlobal Mean Sea Level Change (1993–2050)', 
+             fontsize=18, fontweight='bold', pad=20, color=COLORS['text'])
+ax.set_xlabel('Year', fontsize=13, labelpad=10)
+ax.set_ylabel('Sea Level Change (mm)', fontsize=12, labelpad=10)
+ax.legend(loc='upper left', framealpha=0.3, fontsize=10)
+ax.grid(alpha=0.3)
+sns.despine(left=True, bottom=True)
+
+plt.tight_layout()
+fig.savefig(os.path.join(VIZ_DIR, '04_sea_level_rise.png'), dpi=150, bbox_inches='tight',
+            facecolor=fig.get_facecolor())
+plt.close()
+
+# ══════════════════════════════════════════════════════════════
+# VISUALIZATION 5: Arctic Sea Ice Decline
+# Story: "The Melting North"
+# ══════════════════════════════════════════════════════════════
+print("  5/7 Arctic Sea Ice Decline...")
+
+fig, ax = plt.subplots(figsize=(14, 7))
+
+# September minimum
+ax.plot(ice_df['Year'], ice_df['September_Min_million_km2'], 
+        color=COLORS['accent_red'], linewidth=2.5, label='September Minimum', marker='o', markersize=3)
+ax.fill_between(ice_df['Year'], ice_df['September_Min_million_km2'], 
+                ice_df['September_Min_million_km2'].max() + 1,
+                color=COLORS['accent_red'], alpha=0.15)
+
+# March maximum
+ax.plot(ice_df['Year'], ice_df['March_Max_million_km2'], 
+        color=COLORS['accent_blue'], linewidth=2.5, label='March Maximum', marker='o', markersize=3)
+ax.fill_between(ice_df['Year'], ice_df['March_Max_million_km2'], 
+                ice_df['March_Max_million_km2'].max() + 1,
+                color=COLORS['accent_blue'], alpha=0.08)
+
+# Add trend lines
+z_min = np.polyfit(ice_df['Year'], ice_df['September_Min_million_km2'], 2)
+z_max = np.polyfit(ice_df['Year'], ice_df['March_Max_million_km2'], 2)
+x_smooth = np.linspace(ice_df['Year'].min(), ice_df['Year'].max(), 200)
+ax.plot(x_smooth, np.poly1d(z_min)(x_smooth), color=COLORS['accent_red'], 
+        linewidth=1.5, linestyle='--', alpha=0.6)
+ax.plot(x_smooth, np.poly1d(z_max)(x_smooth), color=COLORS['accent_blue'], 
+        linewidth=1.5, linestyle='--', alpha=0.6)
+
+# Annotation
+min_val = ice_df['September_Min_million_km2'].min()
+min_year = ice_df.loc[ice_df['September_Min_million_km2'].idxmin(), 'Year']
+ax.annotate(f'Record low: {min_val} M km² ({min_year})',
+            xy=(min_year, min_val),
+            xytext=(min_year - 15, min_val - 0.5), fontsize=10, color=COLORS['accent_red'],
+            fontweight='bold',
+            arrowprops=dict(arrowstyle='->', color=COLORS['accent_red'], lw=1.5))
+
+# "Ice-free" threshold
+ax.axhline(y=1.0, color=COLORS['accent_orange'], linewidth=1.2, linestyle=':', alpha=0.7)
+ax.text(1980, 0.7, '⚠ "Ice-free" threshold (< 1M km²)', fontsize=10, 
+        color=COLORS['accent_orange'], fontweight='bold')
+
+ax.set_title('The Melting North\nArctic Sea Ice Extent (1979–2024)', 
+             fontsize=18, fontweight='bold', pad=20, color=COLORS['text'])
+ax.set_xlabel('Year', fontsize=13, labelpad=10)
+ax.set_ylabel('Sea Ice Extent (Million km²)', fontsize=12, labelpad=10)
+ax.legend(loc='upper right', framealpha=0.3, fontsize=11)
+ax.grid(alpha=0.3)
+ax.set_ylim(0, 18)
+sns.despine(left=True, bottom=True)
+
+plt.tight_layout()
+fig.savefig(os.path.join(VIZ_DIR, '05_arctic_sea_ice.png'), dpi=150, bbox_inches='tight',
+            facecolor=fig.get_facecolor())
+plt.close()
+
+# ══════════════════════════════════════════════════════════════
+# VISUALIZATION 6: Extreme Weather Events
+# Story: "Nature Strikes Back"
+# ══════════════════════════════════════════════════════════════
+print("  6/7 Extreme Weather Events...")
+
+fig, ax = plt.subplots(figsize=(14, 7))
+
+event_colors = {
+    'Floods': COLORS['accent_blue'],
+    'Storms': COLORS['accent_cyan'],
+    'Heatwaves': COLORS['accent_red'],
+    'Droughts': COLORS['accent_orange'],
+    'Wildfires': COLORS['accent_yellow'],
+}
+
+# Grouped bar chart for key decades
+decades = [1980, 1990, 2000, 2010, 2020]
+decade_labels = ['1980s', '1990s', '2000s', '2010s', '2020s*']
+
+x = np.arange(len(decade_labels))
+width = 0.15
+event_list = list(event_colors.keys())
+
+for i, event in enumerate(event_list):
+    vals = []
+    for decade in decades:
+        mask = (extreme_df['Year'] >= decade) & (extreme_df['Year'] < decade + 10)
+        vals.append(extreme_df.loc[mask, event].mean())
+    
+    bars = ax.bar(x + i * width - 2 * width, vals, width, 
+                  label=event, color=event_colors[event], alpha=0.85,
+                  edgecolor='none')
+    
+    # Add value labels on bars for the latest decade
+    if vals:
+        ax.text(x[-1] + i * width - 2 * width, vals[-1] + 2, f'{vals[-1]:.0f}', 
+                ha='center', va='bottom', fontsize=8, color=event_colors[event], fontweight='bold')
+
+# Add total trend line
+total_by_year = extreme_df.set_index('Year')[event_list].sum(axis=1)
+decade_totals = []
+for decade in decades:
+    mask = (total_by_year.index >= decade) & (total_by_year.index < decade + 10)
+    decade_totals.append(total_by_year[mask].mean())
+
+ax_twin = ax.twinx()
+ax_twin.plot(x, decade_totals, color='white', linewidth=2.5, marker='D', markersize=8,
+             alpha=0.8, label='Total Events', zorder=5)
+ax_twin.set_ylabel('Total Extreme Events', fontsize=12, color='white', labelpad=10)
+ax_twin.tick_params(axis='y', labelcolor='white')
+
+# Combine legends
+lines1, labels1 = ax.get_legend_handles_labels()
+lines2, labels2 = ax_twin.get_legend_handles_labels()
+ax.legend(lines1 + lines2, labels1 + labels2, loc='upper left', 
+          framealpha=0.3, fontsize=10, ncol=3)
+
+ax.set_title("Nature Strikes Back\nExtreme Weather Events by Decade", 
+             fontsize=18, fontweight='bold', pad=20, color=COLORS['text'])
+ax.set_xlabel('Decade', fontsize=13, labelpad=10)
+ax.set_ylabel('Average Annual Events', fontsize=12, labelpad=10)
+ax.set_xticks(x)
+ax.set_xticklabels(decade_labels)
+ax.grid(axis='y', alpha=0.2)
+sns.despine(left=True, bottom=True, right=True)
+
+plt.tight_layout()
+fig.savefig(os.path.join(VIZ_DIR, '06_extreme_weather.png'), dpi=150, bbox_inches='tight',
+            facecolor=fig.get_facecolor())
+plt.close()
+
+# ══════════════════════════════════════════════════════════════
+# VISUALIZATION 7: Dashboard Summary
+# Story: "The Climate Crisis at a Glance"
+# ══════════════════════════════════════════════════════════════
+print("  7/7 Climate Dashboard Summary...")
+
+fig = plt.figure(figsize=(20, 14))
+fig.suptitle('🌍 The Climate Crisis at a Glance', 
+             fontsize=26, fontweight='bold', color=COLORS['text'], y=0.98)
+
+gs = gridspec.GridSpec(3, 3, hspace=0.45, wspace=0.35)
+
+# ── Panel 1: Temperature ──
+ax1 = fig.add_subplot(gs[0, 0])
+recent_temp = temp_df[temp_df['Year'] >= 2000]
+ax1.plot(recent_temp['Year'], recent_temp['Temperature_Anomaly_C'], 
+         color=COLORS['accent_red'], linewidth=2)
+ax1.fill_between(recent_temp['Year'], recent_temp['Temperature_Anomaly_C'], 0,
+                 color=COLORS['accent_red'], alpha=0.2)
+ax1.set_title('🌡 Temperature Anomaly', fontsize=13, fontweight='bold', pad=8)
+ax1.set_ylabel('°C', fontsize=10)
+ax1.grid(alpha=0.2)
+# Add latest value
+latest_temp = temp_df.iloc[-1]['Temperature_Anomaly_C']
+ax1.text(0.95, 0.95, f'+{latest_temp}°C', transform=ax1.transAxes,
+         fontsize=16, fontweight='bold', color=COLORS['accent_red'],
+         ha='right', va='top')
+
+# ── Panel 2: CO2 ──
+ax2 = fig.add_subplot(gs[0, 1])
+ax2.plot(co2_ppm_df['Year'], co2_ppm_df['CO2_ppm'], 
+         color=COLORS['accent_orange'], linewidth=2)
+ax2.fill_between(co2_ppm_df['Year'], co2_ppm_df['CO2_ppm'], 315,
+                 color=COLORS['accent_orange'], alpha=0.2)
+ax2.set_title('💨 CO₂ Concentration', fontsize=13, fontweight='bold', pad=8)
+ax2.set_ylabel('ppm', fontsize=10)
+ax2.grid(alpha=0.2)
+latest_co2 = co2_ppm_df.iloc[-1]['CO2_ppm']
+ax2.text(0.95, 0.95, f'{latest_co2} ppm', transform=ax2.transAxes,
+         fontsize=14, fontweight='bold', color=COLORS['accent_orange'],
+         ha='right', va='top')
+
+# ── Panel 3: Sea Level ──
+ax3 = fig.add_subplot(gs[0, 2])
+ax3.plot(sea_df['Year'], sea_df['Sea_Level_Change_mm'], 
+         color=COLORS['accent_cyan'], linewidth=2)
+ax3.fill_between(sea_df['Year'], sea_df['Sea_Level_Change_mm'], 0,
+                 color=COLORS['accent_cyan'], alpha=0.2)
+ax3.set_title('🌊 Sea Level Rise', fontsize=13, fontweight='bold', pad=8)
+ax3.set_ylabel('mm', fontsize=10)
+ax3.grid(alpha=0.2)
+latest_sea = sea_df.iloc[-1]['Sea_Level_Change_mm']
+ax3.text(0.95, 0.95, f'+{latest_sea:.0f} mm', transform=ax3.transAxes,
+         fontsize=14, fontweight='bold', color=COLORS['accent_cyan'],
+         ha='right', va='top')
+
+# ── Panel 4: Arctic Ice ──
+ax4 = fig.add_subplot(gs[1, 0])
+ax4.plot(ice_df['Year'], ice_df['September_Min_million_km2'], 
+         color=COLORS['accent_blue'], linewidth=2, label='Sept Min')
+ax4.plot(ice_df['Year'], ice_df['March_Max_million_km2'], 
+         color='#89CFF0', linewidth=2, alpha=0.7, label='March Max')
+ax4.set_title('🧊 Arctic Sea Ice', fontsize=13, fontweight='bold', pad=8)
+ax4.set_ylabel('M km²', fontsize=10)
+ax4.legend(fontsize=8, framealpha=0.3)
+ax4.grid(alpha=0.2)
+
+# ── Panel 5: Emissions by Region (latest year pie) ──
+ax5 = fig.add_subplot(gs[1, 1])
+latest_emissions = co2_df.iloc[-1][regions]
+colors_pie = [REGION_COLORS[r] for r in regions]
+wedges, texts, autotexts = ax5.pie(
+    latest_emissions, labels=regions, colors=colors_pie, autopct='%1.1f%%',
+    startangle=90, pctdistance=0.8,
+    textprops={'fontsize': 8, 'color': COLORS['text']})
+for autotext in autotexts:
+    autotext.set_fontsize(7)
+    autotext.set_color('white')
+ax5.set_title('🏭 Emissions by Region (2024)', fontsize=13, fontweight='bold', pad=8)
+
+# ── Panel 6: Extreme Events ──
+ax6 = fig.add_subplot(gs[1, 2])
+recent_extreme = extreme_df[extreme_df['Year'] >= 2015]
+for event in event_list:
+    ax6.plot(recent_extreme['Year'], recent_extreme[event], 
+             color=event_colors[event], linewidth=1.5, label=event, alpha=0.8)
+ax6.set_title('⚡ Extreme Events', fontsize=13, fontweight='bold', pad=8)
+ax6.set_ylabel('Count', fontsize=10)
+ax6.legend(fontsize=7, framealpha=0.3, ncol=2)
+ax6.grid(alpha=0.2)
+
+# ── Panel 7: Key Statistics ──
+ax7 = fig.add_subplot(gs[2, :])
+ax7.axis('off')
+
+stats_text = [
+    ("🌡 Temperature", f"+{latest_temp}°C above pre-industrial baseline", COLORS['accent_red']),
+    ("💨 CO₂ Level", f"{latest_co2} ppm — highest in 800,000 years", COLORS['accent_orange']),
+    ("🌊 Sea Level", f"+{latest_sea:.0f} mm since 1993 — accelerating", COLORS['accent_cyan']),
+    ("🧊 Arctic Ice", f"{ice_df.iloc[-1]['September_Min_million_km2']:.1f}M km² Sept extent — declining ~13% per decade", COLORS['accent_blue']),
+    ("⚡ Extreme Events", f"{extreme_df[extreme_df['Year']==extreme_df['Year'].max()][event_list].sum(axis=1).values[0]:.0f} events in {extreme_df['Year'].max()} — 3× more than 1980s", COLORS['accent_yellow']),
+]
+
+y_pos = 0.85
+for label, value, color in stats_text:
+    ax7.text(0.02, y_pos, label, fontsize=14, fontweight='bold', color=color,
+             transform=ax7.transAxes, va='center')
+    ax7.text(0.22, y_pos, value, fontsize=13, color=COLORS['text'],
+             transform=ax7.transAxes, va='center')
+    y_pos -= 0.22
+
+ax7.set_title('📊 Key Climate Indicators', fontsize=15, fontweight='bold', pad=10,
+              color=COLORS['text'])
+
+# Footer
+fig.text(0.5, 0.01, 
+         'Data: Modeled after NASA GISS, Global Carbon Project, NSIDC, NOAA | Created for CodeMore Data Science Internship',
+         ha='center', fontsize=9, color=COLORS['text_muted'], style='italic')
+
+fig.savefig(os.path.join(VIZ_DIR, '07_climate_dashboard.png'), dpi=150, bbox_inches='tight',
+            facecolor=fig.get_facecolor())
+plt.close()
+
+print("\n✅ All 7 visualizations saved to /visualizations/")
+print("   01_temperature_anomalies.png")
+print("   02_co2_emissions_region.png")
+print("   03_co2_vs_temperature.png")
+print("   04_sea_level_rise.png")
+print("   05_arctic_sea_ice.png")
+print("   06_extreme_weather.png")
+print("   07_climate_dashboard.png")
